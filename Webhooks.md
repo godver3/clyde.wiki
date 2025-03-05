@@ -6,6 +6,7 @@
 4. Enable the agent and add your cli_debrid instance URL and port
 5. Click Test and Save at the bottom of the page
 <img width="748" alt="overseerr" src="https://github.com/user-attachments/assets/55c78252-ac78-4fcf-8fce-bf5f62e42921" />
+
 ## Zurg
 > This is used specifically for Symlinking so that Zurg can tell cli_debrid immediately when a file has been placed in the rclone mount
 1. In your Zurg config.yml under "on_library_update" add:
