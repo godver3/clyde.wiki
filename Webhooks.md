@@ -13,28 +13,28 @@
 ```bash
 on_library_update: sh ./cli_update.sh "$@"
 ```
-2. Create a new cli_update.sh file that contains:
+2. Create a new cli_update.sh file. This script will verify the folder's presence in your rclone drive, and the presence of at least one file within. The cli_update.sh file will contain:
 ```bash
 #!/bin/bash
 
 # Configuration
 webhook_url="http://localhost:5000/webhook/rclone"  # Replace with your actual webhook URL
 zurg_mount_base="/mnt/zurg" # Replace with your rclone base path
-max_attempts=6       # Total attempts (1 initial + 5 retries)
+max_attempts=6       # Total attempts (1 initial + 5 retries) - adjust as needed
 initial_delay=1      # Seconds before first check
 retry_interval=5     # Seconds between retries
 
-# Notify webhook for each file after verification
+# Notify webhook for each item after verification
 for arg in "$@"
 do
-    # Clean the argument (assuming it's removing backslashes as in original script)
+    # Clean the argument
     arg_clean=$(echo "$arg" | sed 's/\\//g')
     # Construct the full path to check
     full_path="$zurg_mount_base/$arg_clean"
 
-    echo "Verifying directory existence: $full_path"
+    echo "Verifying path: $full_path"
 
-    found=false
+    path_valid=false
     attempt=1
 
     # Initial delay before the first check
@@ -45,13 +45,24 @@ do
         # Check if the path exists and is a directory
         if [ -d "$full_path" ]; then
             echo "Directory found: $full_path"
-            found=true
-            break # Exit the verification loop
+            # Check if the directory is not empty
+            if [ -n "$(find "$full_path" -mindepth 1 -print -quit)" ]; then
+                echo "Directory is not empty: $full_path"
+                path_valid=true
+                break # Exit the verification loop
+            else
+                echo "Directory is empty: $full_path"
+                # If the directory is empty, we'll treat it as "not found" for retrying
+                # Or, you might want to handle this case differently (e.g., skip webhook but don't retry)
+                # For now, it will fall through to the retry logic
+            fi
+        else
+            echo "Path is not a directory or does not exist: $full_path"
         fi
 
-        # If not the last attempt, wait before retrying
+        # If not the last attempt and path is not yet valid, wait before retrying
         if [ $attempt -lt $max_attempts ]; then
-            echo "Directory not found. Waiting $retry_interval seconds before retry..."
+            echo "Path not fully verified. Waiting $retry_interval seconds before retry..."
             sleep $retry_interval
         fi
 
@@ -59,8 +70,8 @@ do
         attempt=$((attempt + 1))
     done
 
-    # Proceed only if the directory was found
-    if [ "$found" = true ]; then
+    # Proceed only if the path was validated (directory exists and is not empty)
+    if [ "$path_valid" = true ]; then
         echo "Verification successful. Notifying webhook for: $arg_clean"
         # URL-encode the cleaned argument
         encoded_webhook_arg=$(echo -n "$arg_clean" | python3 -c "import sys, urllib.parse as ul; print(ul.quote(sys.stdin.read()))")
