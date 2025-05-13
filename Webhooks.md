@@ -18,9 +18,9 @@ on_library_update: sh ./cli_update.sh "$@"
 #!/bin/bash
 
 # Configuration
-webhook_url="https://cli-debrid.godver3.xyz/webhook/rclone"  # Replace with your actual webhook URL
-zurg_mount_base="/mnt/zurg" # Base path for checking files
-max_attempts=13       # Total attempts (1 initial + 12 retries or 2 minutes)
+webhook_url="http://localhost:5000/webhook/rclone"  # Replace with your actual webhook URL
+zurg_mount_base="/mnt/zurg/__all__" # Base path for checking files including __all__, replace with your actual mount location
+max_attempts=25       # Total attempts (1 initial + 24 retries or 4 minutes)
 initial_delay=1      # Seconds before first check
 retry_interval=10     # Seconds between retries
 
@@ -28,7 +28,11 @@ retry_interval=10     # Seconds between retries
 for arg in "$@"
 do
     # Clean the argument
-    arg_clean=$(echo "$arg" | sed 's/\\//g')
+    # First, strip any parent folder(s) from the argument to get the base filename.
+    # The '--' ensures that arguments starting with a hyphen are treated as filenames.
+    arg_basename=$(basename -- "$arg")
+    # Then, apply the original cleaning step to remove any backslashes.
+    arg_clean=$(echo "$arg_basename" | sed 's/\\//g')
     # Construct the full path to check
     full_path="$zurg_mount_base/$arg_clean"
 
@@ -74,6 +78,7 @@ do
     # Proceed only if the path was validated (directory exists and is not empty)
     if [ "$path_valid" = true ]; then
         echo "[$(date '+%Y-%m-%d %H:%M:%S')] Verification successful. Notifying webhook for: $arg_clean"
+        /bin/sleep 5 # Final sleep
         # URL-encode the cleaned argument
         encoded_webhook_arg=$(echo -n "$arg_clean" | python3 -c "import sys, urllib.parse as ul; print(ul.quote(sys.stdin.read()))")
         # Call the webhook
