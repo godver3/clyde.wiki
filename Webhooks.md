@@ -102,6 +102,7 @@ on_library_update: sh ./cli_update.sh "$@"
 ```
 2. Create a new cli_update.sh file. This script will verify the folder's presence in your rclone drive, and the presence of at least one file within. The cli_update.sh file will contain:
 
+```bash
 #!/bin/bash
 
 # Configuration
@@ -186,6 +187,6 @@ do
     fi
 done
 
-echo "[$(date '+%Y-%m-%d %H:%M:%S')] Updates completed!"
+echo "[$(date '+%Y-%m-%d %H:%M:%S')] Updates completed!"```
 
 3. Ensure your Zurg instance can access both the config.yml and cli_update.sh file
