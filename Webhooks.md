@@ -187,6 +187,7 @@ do
     fi
 done
 
-echo "[$(date '+%Y-%m-%d %H:%M:%S')] Updates completed!"```
+echo "[$(date '+%Y-%m-%d %H:%M:%S')] Updates completed!"
+```
 
 3. Ensure your Zurg instance can access both the config.yml and cli_update.sh file
